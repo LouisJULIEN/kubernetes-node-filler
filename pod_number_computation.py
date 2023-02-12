@@ -8,9 +8,9 @@ class ComputeResource(enum.Enum):
     MEMORY = 'memory'
 
 
-def compute_number_of_pod_to_allocate(kubernetes_node,
-                                      reserved_resource: ResourceReservedSpec,
-                                      pod_template: PodV1PodTemplate) -> int:
+def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
+                                              reserved_resource: ResourceReservedSpec,
+                                              pod_template: PodV1PodTemplate) -> int:
     kubernetes_node_cpu = kubernetes_node.status.allocatable.cpu
     kubernetes_node_memory = kubernetes_node.status.allocatable.memory
 
@@ -51,6 +51,8 @@ def _convert_resource_to_float(resource_requested: str) -> float:
             return float(resource_requested[:-1]) * 1e6
         elif last_character == 'G':
             return float(resource_requested[:-1]) * 1e9
+        elif last_character == 'T':
+            return float(resource_requested[:-1]) * 1e12
         raise f'Unknown last character "${last_character}" for spec ${resource_requested}'
     else:
         return float(resource_requested)
