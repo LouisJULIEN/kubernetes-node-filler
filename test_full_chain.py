@@ -7,7 +7,10 @@ node_filler_spec_test: NodeFillerSpec = {
 
     'podTemplate': {
         'template': {
-            'metadata': {'label': {'pipo': 'test'}},
+            'metadata': {
+                'labels': {'pipo': 'test'},
+                'annotations': {},
+            },
             'spec': {
                 'containers': [{
                     'name': 'webserver',

@@ -8,7 +8,12 @@ def register_new_node_filler(spec: NodeFillerSpec):
         all_node_fillers['uuid'] = {
             'spec': spec,
             'namespace': 'fake-ns',
-            'status': {}
+            'status': {
+                'metric_value': None,
+                'minimum_pod_number_wanted_value': None,
+                'metric_last_evaluated_at': None,
+                'currently_running_pod_number': None,
+            }
         }
     else:
         all_node_fillers['uuid']['spec'] = spec

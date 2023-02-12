@@ -79,7 +79,7 @@ def create_new_first_pods(kubernetes_api_client: ApiClient(),
 
 def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
                     node_filler_uuid: str) -> PodV1PodTemplate:
-    pod_template_copy = pod_template.copy()
+    pod_template_copy = pod_template['template'].copy()
     pod_template_copy['metadata']['annotations'][ANNOTATION_NAME_MANAGED_BY] = node_filler_uuid
 
     if node_name is not None:
@@ -87,6 +87,16 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'false'
     else:
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'true'
+
+        # Yeah, that block of code could be better
+        if 'affinity' not in pod_template_copy.keys():
+            pod_template_copy['affinity'] = {}
+        if 'podAntiAffinity' not in pod_template_copy['affinity'].keys():
+            pod_template_copy['affinity']['podAntiAffinity'] = {}
+        if 'requiredDuringSchedulingIgnoredDuringExecution' \
+                not in pod_template_copy['affinity']['podAntiAffinity'].keys():
+            pod_template_copy['affinity']['podAntiAffinity']['requiredDuringSchedulingIgnoredDuringExecution'] = {}
+
         pod_template_copy['affinity']['podAntiAffinity']['requiredDuringSchedulingIgnoredDuringExecution'] = [{
             'podAffinityTerm': {
                 'labelSelector': {
