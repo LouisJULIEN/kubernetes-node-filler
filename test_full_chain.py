@@ -37,6 +37,7 @@ node_filler_manifest_test: NodeFillerManifest = {
             'resourceReservedPerNode': {
                 'cpu': '1000m',
                 'memory': '5M',
+                "pods": 0
             }
         },
 

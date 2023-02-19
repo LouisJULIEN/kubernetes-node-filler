@@ -12,6 +12,7 @@ class ResourceReservedSpec(TypedDict):
     """
     memory: Optional[str]  # defaults to "0"
     cpu: Optional[str]  # defaults to "0"
+    pods: Optional[int]  # defaults to 0
 
 
 class NodesSpec(TypedDict):

@@ -14,24 +14,29 @@ def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
                                               pod_template: PodV1PodTemplate) -> int:
     kubernetes_node_cpu = kubernetes_node.status.allocatable['cpu']
     kubernetes_node_memory = kubernetes_node.status.allocatable['memory']
+    kubernetes_node_max_pod = kubernetes_node.status.allocatable['pods']
 
     cpu_available_for_use = _convert_resource_to_float(kubernetes_node_cpu) - \
                             _convert_resource_to_float(reserved_resource['cpu'])
     memory_available_for_use = _convert_resource_to_float(kubernetes_node_memory) - \
                                _convert_resource_to_float(reserved_resource['memory'])
+    number_of_pod_available_for_use = kubernetes_node_max_pod - reserved_resource['pods']
 
     cpu_used_per_pod = _resource_requested_by_pod(pod_template['template']['spec'], ComputeResource.CPU)
     memory_used_per_pod = _resource_requested_by_pod(pod_template['template']['spec'], ComputeResource.MEMORY)
 
-    max_pod_by_cpu = cpu_available_for_use // cpu_used_per_pod
-    max_pod_by_memory = memory_available_for_use // memory_used_per_pod
+    max_number_of_pod_by_cpu = cpu_available_for_use // cpu_used_per_pod
+    max_number_of_pod_by_memory = memory_available_for_use // memory_used_per_pod
 
-    return floor(min(max_pod_by_cpu, max_pod_by_memory))
+    max_number_of_pod_overall = floor(min(max_number_of_pod_by_cpu, max_number_of_pod_by_memory))
+    max_pod_on_node = min(max_number_of_pod_overall, number_of_pod_available_for_use)
+
+    return max_pod_on_node
 
 
 def _resource_requested_by_pod(pod_spec, resource_type: ComputeResource) -> float:
     total_resources_requested = 0.0
-    resource_type_label: str = resource_type.value
+    resource_type_label = resource_type.value
 
     for a_container in pod_spec.get('init_containers', []) + pod_spec.get('containers', []):
         resource_requested = a_container.get('resources', {}).get('requests', {}).get(resource_type_label, '0')
