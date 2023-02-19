@@ -1,4 +1,4 @@
-from typing import TypedDict, Optional, Dict
+from typing import TypedDict, Optional, Dict, List
 
 # spec.affinity.podAntiAffinity is not allowed
 # spec.nodeName is not allowed
@@ -43,7 +43,10 @@ class NodeFillerStatus(TypedDict):
     metric_value: Optional[int]
     minimum_pod_number_wanted_value: Optional[int]
     metric_last_evaluated_at: Optional[str]
-    currently_running_pod_number: Optional[int]
+
+    currently_running_pod_number: int
+    non_attributed_first_pods_number: int
+    managed_nodes: List[str]
 
 
 class RegisteredNodeFiller(TypedDict):

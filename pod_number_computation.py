@@ -1,4 +1,5 @@
 import enum
+from math import floor
 
 from type_spec import PodV1PodTemplate, ResourceReservedSpec
 
@@ -11,11 +12,13 @@ class ComputeResource(enum.Enum):
 def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
                                               reserved_resource: ResourceReservedSpec,
                                               pod_template: PodV1PodTemplate) -> int:
-    kubernetes_node_cpu = kubernetes_node['status']['allocatable']['cpu']
-    kubernetes_node_memory = kubernetes_node['status']['allocatable']['memory']
+    kubernetes_node_cpu = kubernetes_node.status.allocatable['cpu']
+    kubernetes_node_memory = kubernetes_node.status.allocatable['memory']
 
-    cpu_available_for_use = kubernetes_node_cpu - reserved_resource['cpu']
-    memory_available_for_use = kubernetes_node_memory - reserved_resource['memory']
+    cpu_available_for_use = _convert_resource_to_float(kubernetes_node_cpu) - \
+                            _convert_resource_to_float(reserved_resource['cpu'])
+    memory_available_for_use = _convert_resource_to_float(kubernetes_node_memory) - \
+                               _convert_resource_to_float(reserved_resource['memory'])
 
     cpu_used_per_pod = _resource_requested_by_pod(pod_template['template']['spec'], ComputeResource.CPU)
     memory_used_per_pod = _resource_requested_by_pod(pod_template['template']['spec'], ComputeResource.MEMORY)
@@ -23,14 +26,15 @@ def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
     max_pod_by_cpu = cpu_available_for_use // cpu_used_per_pod
     max_pod_by_memory = memory_available_for_use // memory_used_per_pod
 
-    return min(max_pod_by_cpu, max_pod_by_memory)
+    return floor(min(max_pod_by_cpu, max_pod_by_memory))
 
 
 def _resource_requested_by_pod(pod_spec, resource_type: ComputeResource) -> float:
     total_resources_requested = 0.0
+    resource_type_label: str = resource_type.value
 
-    for a_container in pod_spec.init_containers + pod_spec.containers:
-        resource_requested = a_container.resources.requests[resource_type]
+    for a_container in pod_spec.get('init_containers', []) + pod_spec.get('containers', []):
+        resource_requested = a_container.get('resources', {}).get('requests', {}).get(resource_type_label, '0')
         resource_requested_float = _convert_resource_to_float(resource_requested)
 
         total_resources_requested += resource_requested_float
@@ -39,8 +43,18 @@ def _resource_requested_by_pod(pod_spec, resource_type: ComputeResource) -> floa
 
 
 def _convert_resource_to_float(resource_requested: str) -> float:
-    last_character = resource_requested[-1]
-    if last_character.isalpha():
+    print(resource_requested)
+    last_two_characters = resource_requested[-2:].lower() if len(resource_requested) >= 2 else ''
+    last_character = resource_requested[-1].lower()
+
+    if last_two_characters.isalpha():
+        if last_two_characters == 'ki':
+            return float(resource_requested[:-2]) * 1e3
+        if last_two_characters == 'mi':
+            return float(resource_requested[:-2]) * 1e6
+        if last_two_characters == 'gi':
+            return float(resource_requested[:-2]) * 1e9
+    elif last_character.isalpha():
         if last_character == 'n':
             return float(resource_requested[:-1]) * 1e-6
         elif last_character == 'm':

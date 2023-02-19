@@ -1,4 +1,5 @@
 from kubernetes_hooks import register_new_node_filler
+from logger import node_filler_logger
 from node_filler import update_node_fillers
 from type_spec import NodeFillerManifest
 
@@ -18,7 +19,14 @@ node_filler_manifest_test: NodeFillerManifest = {
                     'containers': [{
                         'name': 'webserver',
                         'image': 'nginx:latest',
-                        'ports': [{'containerPort': 80}]}]
+                        'ports': [{'containerPort': 80}],
+                        'resources': {
+                            'requests': {
+                                'cpu': '1m',
+                                'memory': '8Mi'
+                            }
+                        }
+                    }],
                 }
             }
         },
@@ -27,7 +35,7 @@ node_filler_manifest_test: NodeFillerManifest = {
             'minNumber': 0,
             'maxNumber': 3,
             'resourceReservedPerNode': {
-                'cpu': '10m',
+                'cpu': '1000m',
                 'memory': '5M',
             }
         },
@@ -45,5 +53,8 @@ def test_full_process():
 
     config.load_kube_config()
 
+    node_filler_logger.info('')
+    node_filler_logger.info('')
     register_new_node_filler(node_filler_manifest_test)
+    update_node_fillers(client)
     update_node_fillers(client)

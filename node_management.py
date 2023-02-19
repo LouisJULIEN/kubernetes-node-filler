@@ -4,75 +4,89 @@ from typing import Optional, TypedDict, List
 from kubernetes import client as kubernetes_client
 
 from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY
+from logger import node_filler_logger
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node
 from type_spec import NodeFillerManifest, PodV1PodTemplate
 
 
 class RegisteredResources(TypedDict):
-    nodes: List[str]  # new node found
+    newly_managed_nodes: List[str]  # new nodes found
     created_pods_number: int  # number of created pod.
     non_attributed_first_pods_number: int  # number of pod that are still not attribuated to a node
 
 
-def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client, kubernetes_namespace: str,
+def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
                                 node_filler_manifest: NodeFillerManifest) -> RegisteredResources:
     registered_resources = {
-        'nodes': [],
+        'newly_managed_nodes': [],
         'created_pods_number': 0,
         'non_attributed_first_pods_number': 0,
     }
+    kubernetes_namespace = node_filler_manifest['namespace']
 
-    first_pods_of_node = kubernetes_api_client.list_namespaced_pod(
-        kubernetes_namespace, {'label_selector': {LABEL_NAME_FIRST_OF_NEW_NODE: 'true'}})
+    first_pods_of_node = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
+        kubernetes_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true")
 
-    for a_first_pod in first_pods_of_node:
-        a_node_to_fill_name = a_first_pod.spec.nodeName
+    first_pods_of_node_list = first_pods_of_node.items
+    node_filler_logger.debug(f'Found {len(first_pods_of_node_list)} new first pod(s)')
+
+    for a_first_pod in first_pods_of_node_list:
+        a_node_to_fill_name = a_first_pod.spec.node_name
 
         if a_node_to_fill_name is None:
             registered_resources['non_attributed_first_pods_number'] += 1
         else:
             # a node has actually been attributed to a_first_pod
 
-            kubernetes_api_client.patch_namespaced_pod(
-                kubernetes_namespace, a_first_pod.metadata.name, {
+            kubernetes_api_client.CoreV1Api().patch_namespaced_pod(
+                a_first_pod.metadata.name,
+                kubernetes_namespace,
+                {
                     # Make sure pod doesn't change node
                     'spec': {'nodeName': a_node_to_fill_name, },
                 })
 
-            registered_resources['nodes'].append(a_node_to_fill_name)
-            node_spec = kubernetes_api_client.read_node(a_node_to_fill_name)
+            registered_resources['newly_managed_nodes'].append(a_node_to_fill_name)
+            node_spec = kubernetes_api_client.CoreV1Api().read_node(a_node_to_fill_name)
 
             max_allocatable_number_of_pod_on_node = compute_number_of_pod_to_allocate_on_node(
                 node_spec,
                 node_filler_manifest['spec']['nodes']['resourceReservedPerNode'],
                 node_filler_manifest['spec']['podTemplate'])
+            max_allocatable_number_of_pod_on_node -= 1  # remove the first pod which is already running on the node
 
-            pod_spec = render_pod_spec(a_node_to_fill_name,
-                                       node_filler_manifest['spec']['podTemplate'],
-                                       node_filler_manifest['name'])
+            node_filler_logger.debug(
+                f'Filling node {a_node_to_fill_name} with {max_allocatable_number_of_pod_on_node} new pods')
+
             for _ in range(max_allocatable_number_of_pod_on_node):
+                pod_spec = render_pod_spec(a_node_to_fill_name,
+                                           node_filler_manifest['spec']['podTemplate'],
+                                           node_filler_manifest['name'])
                 registered_resources['created_pods_number'] += 1
-                kubernetes_api_client.create_namespaced_pod(kubernetes_namespace, pod_spec)
+                kubernetes_api_client.CoreV1Api().create_namespaced_pod(kubernetes_namespace, pod_spec)
 
     return registered_resources
 
 
 def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client):
-    print('not implemented yet')
+    node_filler_logger.warn('not implemented yet')
     pass
 
 
 def create_new_first_pods(kubernetes_api_client: kubernetes_client,
                           number_of_new_pods: int,
                           node_filler_manifest: NodeFillerManifest) -> RegisteredResources:
+    node_filler_logger.debug(f'Creating {number_of_new_pods} new first pod(s)')
+
     kubernetes_namespace = node_filler_manifest['namespace']
     registered_resources = {
-        'nodes': [],
+        'newly_managed_nodes': [],
         'created_pods_number': 0,
         'non_attributed_first_pods_number': 0,
     }
-    pod_spec = render_pod_spec(None, node_filler_manifest['spec']['podTemplate'], node_filler_manifest['name'])
+
     for _ in range(number_of_new_pods):
+        pod_spec = render_pod_spec(None, node_filler_manifest['spec']['podTemplate'], node_filler_manifest['name'])
         kubernetes_api_client.CoreV1Api().create_namespaced_pod(kubernetes_namespace, pod_spec)
         registered_resources['non_attributed_first_pods_number'] += 1
         registered_resources['created_pods_number'] += 1
