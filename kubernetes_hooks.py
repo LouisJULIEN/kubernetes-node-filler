@@ -1,12 +1,12 @@
 from node_filler import all_node_fillers
-from type_spec import NodeFillerSpec
+from type_spec import NodeFillerManifest
 
 
-def register_new_node_filler(spec: NodeFillerSpec):
-    uuid = spec['uuid']
-    if uuid not in all_node_fillers.keys():
-        all_node_fillers['uuid'] = {
-            'spec': spec,
+def register_new_node_filler(manifest: NodeFillerManifest):
+    node_filler_uid = manifest['uid']
+    if node_filler_uid not in all_node_fillers.keys():
+        all_node_fillers[node_filler_uid] = {
+            'manifest': manifest,
             'status': {
                 'metric_value': None,
                 'minimum_pod_number_wanted_value': None,
@@ -15,14 +15,16 @@ def register_new_node_filler(spec: NodeFillerSpec):
             }
         }
     else:
-        all_node_fillers['uuid']['spec'] = spec
+        all_node_fillers[node_filler_uid]['manifest'] = manifest
 
 
-def unregister_node_filter(uuid: str):
-    uuid_is_in_registered_node_filler = uuid in all_node_fillers.keys()
+def unregister_node_filter(node_filler_uid: str) -> bool:
+    uid_is_in_registered_node_filler = node_filler_uid in all_node_fillers.keys()
 
-    if uuid_is_in_registered_node_filler:
-        del all_node_fillers[uuid]
+    if uid_is_in_registered_node_filler:
+        del all_node_fillers[node_filler_uid]
+
+    return uid_is_in_registered_node_filler
 
 
 def check_nodes_status():

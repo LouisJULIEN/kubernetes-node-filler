@@ -27,14 +27,16 @@ class MetricSpec(TypedDict):
 
 
 class NodeFillerSpec(TypedDict):
-    uuid: str
-    namespace: str
-
     podTemplate: PodV1PodTemplate
-
     nodes: NodesSpec
-
     metric: MetricSpec
+
+
+class NodeFillerManifest(TypedDict):
+    uid: str
+    name: str
+    namespace: str
+    spec: NodeFillerSpec
 
 
 class NodeFillerStatus(TypedDict):
@@ -45,7 +47,7 @@ class NodeFillerStatus(TypedDict):
 
 
 class RegisteredNodeFiller(TypedDict):
-    spec: NodeFillerSpec
+    manifest: NodeFillerManifest
     status: Optional[NodeFillerStatus]
 
 

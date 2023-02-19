@@ -11,8 +11,8 @@ class ComputeResource(enum.Enum):
 def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
                                               reserved_resource: ResourceReservedSpec,
                                               pod_template: PodV1PodTemplate) -> int:
-    kubernetes_node_cpu = kubernetes_node.status.allocatable.cpu
-    kubernetes_node_memory = kubernetes_node.status.allocatable.memory
+    kubernetes_node_cpu = kubernetes_node['status']['allocatable']['cpu']
+    kubernetes_node_memory = kubernetes_node['status']['allocatable']['memory']
 
     cpu_available_for_use = kubernetes_node_cpu - reserved_resource['cpu']
     memory_available_for_use = kubernetes_node_memory - reserved_resource['memory']
