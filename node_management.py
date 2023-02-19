@@ -3,7 +3,7 @@ from typing import Optional, TypedDict, List
 
 from kubernetes import client as kubernetes_client
 
-from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY
+from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_OF_NEW_NODE
 from logger import node_filler_logger
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node
 from type_spec import NodeFillerManifest, PodV1PodTemplate
@@ -42,8 +42,11 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
                 a_first_pod.metadata.name,
                 kubernetes_namespace,
                 {
-                    # Make sure pod doesn't change node
-                    'spec': {'nodeName': a_node_to_fill_name, },
+                    'metadata': {'labels': {LABEL_NAME_FIRST_OF_NEW_NODE: 'false'}},
+                    'spec': {
+                        # Make sure pod doesn't change node
+                        'nodeName': a_node_to_fill_name,
+                    },
                 })
 
             registered_resources['newly_managed_nodes'].append(a_node_to_fill_name)
@@ -103,8 +106,10 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
     if node_name is not None:
         pod_template_copy['spec']['nodeName'] = node_name
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'false'
+        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_OF_NEW_NODE] = 'false'
     else:
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'true'
+        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_OF_NEW_NODE] = 'true'
 
         # Yeah, that block of code could be better
         if 'affinity' not in pod_template_copy.keys():
@@ -119,7 +124,7 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
             'podAffinityTerm': {
                 'labelSelector': {
                     'matchExpressions': [{
-                        'key': LABEL_NAME_FIRST_OF_NEW_NODE,
+                        'key': LABEL_NAME_REPEL_FIRST_OF_NEW_NODE,
                         'operator': 'In',
                         'values': ['true']
                     }]

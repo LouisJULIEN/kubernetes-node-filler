@@ -1,2 +1,6 @@
 ANNOTATION_NAME_MANAGED_BY = 'node-filler-managed-by'
+
+# Indicates whether a pod is currently the first and single pod to be deployed on a new node by a node filler. Mutable.
 LABEL_NAME_FIRST_OF_NEW_NODE = 'node-filler-first-of-node'
+# Makes sure 2 first pod of node are not deployed on the same node. Immutable.
+LABEL_NAME_REPEL_FIRST_OF_NEW_NODE = 'node-filler-first-of-node-repel'

@@ -1,6 +1,7 @@
 import enum
 from math import floor
 
+from logger import node_filler_logger
 from type_spec import PodV1PodTemplate, ResourceReservedSpec
 
 
@@ -12,9 +13,10 @@ class ComputeResource(enum.Enum):
 def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
                                               reserved_resource: ResourceReservedSpec,
                                               pod_template: PodV1PodTemplate) -> int:
+    kubernetes_node_name = kubernetes_node.metadata.name
     kubernetes_node_cpu = kubernetes_node.status.allocatable['cpu']
     kubernetes_node_memory = kubernetes_node.status.allocatable['memory']
-    kubernetes_node_max_pod = kubernetes_node.status.allocatable['pods']
+    kubernetes_node_max_pod = int(kubernetes_node.status.allocatable['pods'])
 
     cpu_available_for_use = _convert_resource_to_float(kubernetes_node_cpu) - \
                             _convert_resource_to_float(reserved_resource['cpu'])
@@ -30,6 +32,8 @@ def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
 
     max_number_of_pod_overall = floor(min(max_number_of_pod_by_cpu, max_number_of_pod_by_memory))
     max_pod_on_node = min(max_number_of_pod_overall, number_of_pod_available_for_use)
+    if max_pod_on_node != max_number_of_pod_overall:
+        node_filler_logger.debug(f'Max number of pods allocatable is limiting factor on node {kubernetes_node_name}')
 
     return max_pod_on_node
 
@@ -48,9 +52,8 @@ def _resource_requested_by_pod(pod_spec, resource_type: ComputeResource) -> floa
 
 
 def _convert_resource_to_float(resource_requested: str) -> float:
-    print(resource_requested)
     last_two_characters = resource_requested[-2:].lower() if len(resource_requested) >= 2 else ''
-    last_character = resource_requested[-1].lower()
+    last_character = resource_requested[-1]
 
     if last_two_characters.isalpha():
         if last_two_characters == 'ki':

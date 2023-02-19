@@ -22,7 +22,7 @@ node_filler_manifest_test: NodeFillerManifest = {
                         'ports': [{'containerPort': 80}],
                         'resources': {
                             'requests': {
-                                'cpu': '1m',
+                                'cpu': '10000m',
                                 'memory': '8Mi'
                             }
                         }
@@ -35,7 +35,7 @@ node_filler_manifest_test: NodeFillerManifest = {
             'minNumber': 0,
             'maxNumber': 3,
             'resourceReservedPerNode': {
-                'cpu': '1000m',
+                'cpu': '5000m',
                 'memory': '5M',
                 "pods": 0
             }
@@ -57,5 +57,6 @@ def test_full_process():
     node_filler_logger.info('')
     node_filler_logger.info('')
     register_new_node_filler(node_filler_manifest_test)
+    update_node_fillers(client)
     update_node_fillers(client)
     update_node_fillers(client)
