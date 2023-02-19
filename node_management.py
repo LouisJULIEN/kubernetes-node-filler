@@ -1,6 +1,7 @@
+import uuid
 from typing import Optional, TypedDict, List
 
-from kubernetes.client import ApiClient
+from kubernetes import client as kubernetes_client
 
 from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node
@@ -13,7 +14,7 @@ class RegisteredResources(TypedDict):
     non_attributed_first_pods_number: int  # number of pod that are still not attribuated to a node
 
 
-def find_and_fill_created_nodes(kubernetes_api_client: ApiClient(), kubernetes_namespace: str,
+def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client, kubernetes_namespace: str,
                                 node_filler_spec: NodeFillerSpec) -> RegisteredResources:
     registered_resources = {
         'nodes': [],
@@ -54,15 +55,15 @@ def find_and_fill_created_nodes(kubernetes_api_client: ApiClient(), kubernetes_n
     return registered_resources
 
 
-def remove_supernumerary_nodes(kubernetes_api_client: ApiClient()):
+def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client):
     print('not implemented yet')
     pass
 
 
-def create_new_first_pods(kubernetes_api_client: ApiClient(),
+def create_new_first_pods(kubernetes_api_client: kubernetes_client,
                           number_of_new_pods: int,
-                          kubernetes_namespace: str,
                           node_filler_spec: NodeFillerSpec) -> RegisteredResources:
+    kubernetes_namespace = node_filler_spec['namespace']
     registered_resources = {
         'nodes': [],
         'created_pods_number': 0,
@@ -70,7 +71,7 @@ def create_new_first_pods(kubernetes_api_client: ApiClient(),
     }
     pod_spec = render_pod_spec(None, node_filler_spec['podTemplate'], node_filler_spec['uuid'])
     for _ in range(number_of_new_pods):
-        kubernetes_api_client.create_namespaced_pod(kubernetes_namespace, pod_spec)
+        kubernetes_api_client.CoreV1Api().create_namespaced_pod(kubernetes_namespace, pod_spec)
         registered_resources['non_attributed_first_pods_number'] += 1
         registered_resources['created_pods_number'] += 1
 
@@ -80,6 +81,7 @@ def create_new_first_pods(kubernetes_api_client: ApiClient(),
 def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
                     node_filler_uuid: str) -> PodV1PodTemplate:
     pod_template_copy = pod_template['template'].copy()
+    pod_template_copy['metadata']['name'] = node_filler_uuid + '-' + str(uuid.uuid4())[:6]
     pod_template_copy['metadata']['annotations'][ANNOTATION_NAME_MANAGED_BY] = node_filler_uuid
 
     if node_name is not None:

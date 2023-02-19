@@ -1,4 +1,4 @@
-from kubernetes.client import ApiClient
+from kubernetes import client as kubernetes_client
 
 from metric import refresh_metric
 from node_management import create_new_first_pods, remove_supernumerary_nodes
@@ -7,10 +7,8 @@ from type_spec import AllRegisteredNodeFiller
 all_node_fillers: AllRegisteredNodeFiller = {}
 
 
-def update_node_fillers(kubernetes_api_client: ApiClient()):
+def update_node_fillers(kubernetes_api_client: kubernetes_client):
     for a_node_filler in all_node_fillers.values():
-        namespace = a_node_filler['namespace']
-
         a_node_filler_spec = a_node_filler['spec']
 
         refresh_metric(a_node_filler)
@@ -22,6 +20,6 @@ def update_node_fillers(kubernetes_api_client: ApiClient()):
             continue
 
         if currently_running_pod_number is None or currently_running_pod_number < minimum_number_of_pod_to_run:
-            create_new_first_pods(kubernetes_api_client, 1, namespace, a_node_filler_spec)
+            create_new_first_pods(kubernetes_api_client, 1, a_node_filler_spec)
         elif currently_running_pod_number >= minimum_number_of_pod_to_run:
             remove_supernumerary_nodes(kubernetes_api_client)

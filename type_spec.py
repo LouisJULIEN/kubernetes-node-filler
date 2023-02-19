@@ -28,6 +28,7 @@ class MetricSpec(TypedDict):
 
 class NodeFillerSpec(TypedDict):
     uuid: str
+    namespace: str
 
     podTemplate: PodV1PodTemplate
 
@@ -45,7 +46,6 @@ class NodeFillerStatus(TypedDict):
 
 class RegisteredNodeFiller(TypedDict):
     spec: NodeFillerSpec
-    namespace: str
     status: Optional[NodeFillerStatus]
 
 

@@ -3,7 +3,8 @@ from node_filler import update_node_fillers
 from type_spec import NodeFillerSpec
 
 node_filler_spec_test: NodeFillerSpec = {
-    'uuid': 'ab12-c0c0',
+    'uuid': 'a-first-nodefiller-c0c0',
+    'namespace': 'louis-empty-ns',
 
     'podTemplate': {
         'template': {
@@ -37,5 +38,9 @@ node_filler_spec_test: NodeFillerSpec = {
 
 
 def test_full_process():
+    from kubernetes import client, config
+
+    config.load_kube_config()
+
     register_new_node_filler(node_filler_spec_test)
-    update_node_fillers(id)
+    update_node_fillers(client)
