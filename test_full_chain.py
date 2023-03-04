@@ -42,8 +42,11 @@ node_filler_manifest_test: NodeFillerManifest = {
         },
 
         'metric': {
-            'name': 'this-is-fake',
+            'name': 'global-workload',
+            'namespace': 'jinko-staging',
             'multiplyingFactor': 0.5,
+            'metric_type_plural': 'DatadogMetrics',
+            'resource_api_version': 'datadoghq.com/v1alpha1'
         },
     }
 }

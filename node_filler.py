@@ -16,7 +16,7 @@ def update_node_fillers(kubernetes_api_client: kubernetes_client):
         a_node_filler_manifest = a_node_filler['manifest']
         a_node_filler_status: NodeFillerStatus = a_node_filler['status']
 
-        metric_evaluation = refresh_metric(a_node_filler)
+        metric_evaluation = refresh_metric(a_node_filler, kubernetes_api_client)
         a_node_filler_status = dict(a_node_filler_status, **metric_evaluation)
 
         minimum_number_of_pod_to_run = a_node_filler_status['minimum_pod_number_wanted_value']

@@ -23,6 +23,9 @@ class NodesSpec(TypedDict):
 
 class MetricSpec(TypedDict):
     name: str
+    namespace: Optional[str]
+    resource_api_version: str
+    metric_type_plural: str # lowercase
     # multiplyingFactor defaults to 1. Result of metric_value * multiplyingFactor is rounded to closest
     multiplyingFactor: Optional[float]
 
@@ -41,7 +44,7 @@ class NodeFillerManifest(TypedDict):
 
 
 class NodeFillerStatus(TypedDict):
-    metric_value: Optional[int]
+    metric_value: Optional[float]
     minimum_pod_number_wanted_value: Optional[int]
     metric_last_evaluated_at: Optional[str]
 
