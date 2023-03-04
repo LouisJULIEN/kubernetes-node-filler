@@ -32,7 +32,7 @@ def register_new_node_filler(manifest: NodeFillerManifest):
                 'metric_last_evaluated_at': None,
 
                 'currently_running_pod_number': 0,
-                'non_attributed_first_pods_number': 0,
+                'first_pods_of_node_number': 0,
                 'managed_nodes': [],
             }
         }
@@ -47,7 +47,3 @@ def unregister_node_filter(node_filler_uid: str) -> bool:
         del all_node_fillers[node_filler_uid]
 
     return uid_is_in_registered_node_filler
-
-
-def check_nodes_status():
-    pass

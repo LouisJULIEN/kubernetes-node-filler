@@ -49,7 +49,7 @@ class NodeFillerStatus(TypedDict):
     metric_last_evaluated_at: Optional[str]
 
     currently_running_pod_number: int
-    non_attributed_first_pods_number: int
+    first_pods_of_node_number: int
     managed_nodes: List[str]
 
 
