@@ -63,10 +63,30 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
     return {'new_created_pods_number': new_created_pods_number}
 
 
-def empty_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller):
+def empty_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller) -> List[str]:
     nodes_to_empty = determine_supernumerary_nodes(node_filler['status'])
-    print(nodes_to_empty)
-    node_filler_logger.warn('empty_supernumerary_nodes not implemented yet')
+    for a_node_to_empty in nodes_to_empty:
+        empty_node(kubernetes_api_client, node_filler['manifest'], a_node_to_empty)
+
+    return nodes_to_empty
+
+
+def empty_node(kubernetes_api_client: kubernetes_client, node_filler: NodeFillerManifest, node_name: str):
+    node_filler_logger.info(f'Emptying node {node_name}')
+    node_filler_namespace = node_filler['namespace']
+
+    pods_on_node = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
+        node_filler_namespace,
+        label_selector=f'{LABEL_NAME_FIRST_OF_NEW_NODE}=true',
+        field_selector=f'spec.nodeName={node_name}'
+    )
+
+    for a_pod_on_node in pods_on_node.items:
+        pod_name = a_pod_on_node.metadata.name
+        kubernetes_api_client.CoreV1Api().delete_namespaced_pod(pod_name, node_filler_namespace)
+        node_filler_logger.debug(f'Deleted pod {pod_name} in node {node_name}')
+
+    node_filler_logger.info(f'Node {node_name} emptied')
 
 
 def create_new_first_pods(kubernetes_api_client: kubernetes_client,
