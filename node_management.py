@@ -51,18 +51,18 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
 
             node_filler_logger.debug(
                 f'Filling node {a_node_to_fill_name} with {max_allocatable_number_of_pod_on_node} new pods')
+            pod_spec = render_pod_spec(node_filler_manifest['name'],
+                                       node_filler_manifest['spec']['podTemplate'],
+                                       a_node_to_fill_name)
 
             for _ in range(max_allocatable_number_of_pod_on_node):
-                pod_spec = render_pod_spec(a_node_to_fill_name,
-                                           node_filler_manifest['spec']['podTemplate'],
-                                           node_filler_manifest['name'])
                 new_created_pods_number += 1
                 kubernetes_api_client.CoreV1Api().create_namespaced_pod(node_filler_namespace, pod_spec)
 
     return {'new_created_pods_number': new_created_pods_number}
 
 
-def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller):
+def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler_manifest: RegisteredNodeFiller):
     node_filler_logger.warn('remove_supernumerary_nodes not implemented yet')
 
 
@@ -75,15 +75,16 @@ def create_new_first_pods(kubernetes_api_client: kubernetes_client,
     node_filler_namespace = node_filler_manifest['namespace']
 
     for _ in range(number_of_new_pods):
-        pod_spec = render_pod_spec(None, node_filler_manifest['spec']['podTemplate'], node_filler_manifest['name'])
+        pod_spec = render_pod_spec(node_filler_manifest['name'], node_filler_manifest['spec']['podTemplate'], None)
         kubernetes_api_client.CoreV1Api().create_namespaced_pod(node_filler_namespace, pod_spec)
         new_created_pods_number += 1
 
     return {'new_created_pods_number': new_created_pods_number}
 
 
-def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
-                    node_filler_name: str) -> PodV1PodTemplate:
+def render_pod_spec(node_filler_name: str,
+                    pod_template: PodV1PodTemplate,
+                    node_name: Optional[str]) -> PodV1PodTemplate:
     pod_template_copy = pod_template['template'].copy()
     pod_template_copy['metadata']['name'] = node_filler_name + '-' + str(uuid.uuid4())[:6]
     pod_template_copy['metadata']['labels'][ANNOTATION_NAME_MANAGED_BY] = node_filler_name
@@ -105,4 +106,4 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
                 }]
             }
         }}}
-        return pod_template_copy
+    return pod_template_copy

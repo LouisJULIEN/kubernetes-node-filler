@@ -30,13 +30,34 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
     # node_managed_by_node_filler is a set to remove duplicates
     if None in node_managed_by_node_filler:
         node_managed_by_node_filler.remove(None)
-    a_node_filler_status['managedNodes'] = list(node_managed_by_node_filler)
+
+    number_pod_per_node = {}
+    for a_pod in pods_managed_by_node_filler:
+        pod_node_name = a_pod.spec.node_name
+        pod_phase = a_pod.status.phase
+
+        if pod_node_name not in number_pod_per_node.keys():
+            number_pod_per_node[pod_node_name] = {'total': 1}
+        else:
+            number_pod_per_node[pod_node_name]['total'] += 1
+
+        if pod_phase not in number_pod_per_node[pod_node_name].keys():
+            number_pod_per_node[pod_node_name][pod_phase] = 1
+        else:
+            number_pod_per_node[pod_node_name][pod_phase] += 1
+
+    if None in number_pod_per_node.keys():
+        number_pod_per_node['_no_node_assigned'] = number_pod_per_node.pop(None)
+
+    a_node_filler_status['managedNodes'] = number_pod_per_node
 
     if refresh_metric:
         metric_evaluation = get_node_filler_metric_value(a_node_filler, kubernetes_api_client)
         a_node_filler_status = dict(a_node_filler_status, **metric_evaluation)
 
     a_node_filler['status'] = a_node_filler_status
+
+    node_filler_logger.debug(a_node_filler['status'])
 
     # TODO: patch custom resource status in kubernetes
 
@@ -66,5 +87,3 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
                 refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
             else:
                 node_filler_logger.debug("Pod number exactly at minimum wanted")
-
-        node_filler_logger.debug(a_node_filler_status)

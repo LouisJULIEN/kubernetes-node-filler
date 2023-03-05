@@ -21,7 +21,7 @@ def register_new_node_filler(raw_manifest: NodeFillerManifest):
 
             'currentlyCreatedPodNumber': 0,
             'firstPodsOfNodeNumber': 0,
-            'managedNodes': [],
+            'managedNodes': {},
         }
     }
 

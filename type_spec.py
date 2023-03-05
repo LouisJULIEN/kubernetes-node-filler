@@ -1,6 +1,5 @@
 from typing import TypedDict, Optional, Dict, List
 
-# spec.affinity.podAntiAffinity is not allowed
 # spec.nodeName is not allowed
 # nodeSelector is however highly encouraged to avoid deploying pod
 PodV1PodTemplate = dict
@@ -50,7 +49,7 @@ class NodeFillerStatus(TypedDict):
 
     currentlyCreatedPodNumber: int
     firstPodsOfNodeNumber: int
-    managedNodes: List[str]
+    managedNodes: dict
 
 
 class RegisteredNodeFiller(TypedDict):
