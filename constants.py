@@ -9,6 +9,10 @@ LABEL_NAME_REPEL_FIRST_POD_OF_NODE = 'node-filler-first-pod-of-node-repel'
 
 NO_NODE_ASSIGNED_LABEL = '_no_node_assigned'
 
+NODE_FILLER_API_GROUP = 'louis-julien'
+NODE_FILLER_API_VERSION = 'v1alpha1'
+NODE_FILLER_RESOURCE_NAME = 'nodefiller'
+
 
 class ComputeResource(enum.Enum):
     CPU = 'cpu'

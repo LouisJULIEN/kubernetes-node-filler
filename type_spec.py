@@ -5,6 +5,8 @@ from typing import TypedDict, Optional, Dict, List
 PodV1PodTemplate = dict
 
 
+# https://pypi.org/project/kubecrd/
+
 class ResourceReservedSpec(TypedDict):
     """
         minimum amount of resources on each node that shouldn't be used by nodeFiller

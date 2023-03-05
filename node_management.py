@@ -3,8 +3,7 @@ from typing import Optional, TypedDict, List
 
 from kubernetes import client as kubernetes_client
 
-from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE, \
-    NO_NODE_ASSIGNED_LABEL
+from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE
 from logger import node_filler_logger
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node, determine_supernumerary_nodes
 from type_spec import NodeFillerManifest, PodV1PodTemplate, RegisteredNodeFiller, NodeFillerStatus
@@ -66,24 +65,22 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
 def empty_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller) -> List[str]:
     nodes_to_empty = determine_supernumerary_nodes(node_filler['status'])
     for a_node_to_empty in nodes_to_empty:
-        empty_node(kubernetes_api_client, node_filler['manifest'], a_node_to_empty)
+        empty_node(kubernetes_api_client, a_node_to_empty)
 
     return nodes_to_empty
 
 
-def empty_node(kubernetes_api_client: kubernetes_client, node_filler: NodeFillerManifest, node_name: str):
+def empty_node(kubernetes_api_client: kubernetes_client, node_name: str):
     node_filler_logger.info(f'Emptying node {node_name}')
-    node_filler_namespace = node_filler['namespace']
 
-    pods_on_node = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
-        node_filler_namespace,
-        label_selector=f'{LABEL_NAME_FIRST_OF_NEW_NODE}=true',
+    pods_on_node = kubernetes_api_client.CoreV1Api().list_pod_for_all_namespaces(
         field_selector=f'spec.nodeName={node_name}'
     )
 
     for a_pod_on_node in pods_on_node.items:
         pod_name = a_pod_on_node.metadata.name
-        kubernetes_api_client.CoreV1Api().delete_namespaced_pod(pod_name, node_filler_namespace)
+        pod_namespace = a_pod_on_node.metadata.namespace
+        kubernetes_api_client.CoreV1Api().delete_namespaced_pod(pod_name, pod_namespace)
         node_filler_logger.debug(f'Deleted pod {pod_name} in node {node_name}')
 
     node_filler_logger.info(f'Node {node_name} emptied')

@@ -2,6 +2,8 @@ from kubernetes_hooks import register_new_node_filler
 from node_filler import adjust_pod_number_for_all_node_fillers
 from type_spec import NodeFillerManifest
 
+from kubernetes_client import client
+
 node_filler_manifest_test: NodeFillerManifest = {
     'name': 'a-first-nodefiller',
     'uid': '3615-c0c0',
@@ -21,7 +23,7 @@ node_filler_manifest_test: NodeFillerManifest = {
                         'ports': [{'containerPort': 80}],
                         'resources': {
                             'requests': {
-                                'cpu': '10000m',
+                                'cpu': '3000m',
                                 'memory': '8Mi'
                             }
                         }
@@ -52,10 +54,6 @@ node_filler_manifest_test: NodeFillerManifest = {
 
 
 def full_process():
-    from kubernetes import client, config
-
-    config.load_kube_config()
-
     register_new_node_filler(node_filler_manifest_test)
     adjust_pod_number_for_all_node_fillers(client)
     adjust_pod_number_for_all_node_fillers(client)

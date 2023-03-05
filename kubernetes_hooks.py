@@ -42,6 +42,3 @@ def check_node_filler_manifest(manifest) -> NodeFillerManifest:
     assert total_memory_request != 0.0, '"spec.podTemplate" must have at least one non zero resources.requests.memory'
 
     return manifest
-
-# TODO: check for deleted nodes
-# TODO: check for deleted nodeFiller

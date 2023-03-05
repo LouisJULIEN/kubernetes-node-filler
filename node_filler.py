@@ -9,9 +9,9 @@ from type_spec import AllRegisteredNodeFiller, NodeFillerStatus, RegisteredNodeF
 all_node_fillers: AllRegisteredNodeFiller = {}
 
 
-def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
-                               a_node_filler: RegisteredNodeFiller,
-                               refresh_metric: bool):
+def _refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
+                                a_node_filler: RegisteredNodeFiller,
+                                refresh_metric: bool):
     a_node_filler_manifest = a_node_filler['manifest']
     node_filler_namespace = a_node_filler_manifest['namespace']
     node_filler_name = a_node_filler_manifest['name']
@@ -60,26 +60,34 @@ def _get_managed_nodes_status(pods_managed_by_node_filler):
 
 def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_client):
     for a_node_filler in all_node_fillers.values():
-        node_filler_logger.info(f'Looking at node filler {a_node_filler["manifest"]["name"]}'
-                                f' in namespace {a_node_filler["manifest"]["namespace"]}')
+        adjust_pod_number_for_one_node_fillers(kubernetes_api_client, a_node_filler)
 
-        created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
-        refresh_node_filler_status(kubernetes_api_client, a_node_filler, True)
 
-        a_node_filler_status = a_node_filler['status']
-        minimum_number_of_pod_to_run = a_node_filler_status['minimumPodNumberWantedValue']
-        currently_created_pod_number = a_node_filler_status['currentlyCreatedPodNumber']
+def adjust_pod_number_for_one_node_fillers(kubernetes_api_client: kubernetes_client, a_node_filler):
+    node_filler_logger.info(f'Looking at node filler {a_node_filler["manifest"]["name"]}'
+                            f' in namespace {a_node_filler["manifest"]["namespace"]}')
 
-        if minimum_number_of_pod_to_run is not None:
-            # metric has been correctly evaluated
-            if currently_created_pod_number < minimum_number_of_pod_to_run and \
-                    created_resources['new_created_pods_number'] == 0 and \
-                    a_node_filler_status['firstPodsOfNodeNumber'] == 0:
-                create_new_first_pods(kubernetes_api_client, 1, a_node_filler['manifest'])
-                refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
+    created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
+    _refresh_node_filler_status(kubernetes_api_client, a_node_filler, True)
 
-            elif currently_created_pod_number > minimum_number_of_pod_to_run:
-                empty_supernumerary_nodes(kubernetes_api_client, a_node_filler)
-                refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
-            else:
-                node_filler_logger.debug("Pod number exactly at minimum wanted")
+    a_node_filler_status = a_node_filler['status']
+    minimum_number_of_pod_to_run = a_node_filler_status['minimumPodNumberWantedValue']
+    currently_created_pod_number = a_node_filler_status['currentlyCreatedPodNumber']
+
+    if minimum_number_of_pod_to_run is not None:
+        # metric has been correctly evaluated
+        if currently_created_pod_number < minimum_number_of_pod_to_run and \
+                created_resources['new_created_pods_number'] == 0 and \
+                a_node_filler_status['firstPodsOfNodeNumber'] == 0:
+            create_new_first_pods(kubernetes_api_client, 1, a_node_filler['manifest'])
+            _refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
+
+        elif currently_created_pod_number > minimum_number_of_pod_to_run:
+            empty_supernumerary_nodes(kubernetes_api_client, a_node_filler)
+            _refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
+        else:
+            node_filler_logger.debug("Pod number exactly at minimum wanted")
+
+
+def delete_node_filler_resources(kubernetes_api_client: kubernetes_client, a_node_filler: RegisteredNodeFiller):
+    node_filler_logger.error('delete_node_filler_resources is not implemented')
