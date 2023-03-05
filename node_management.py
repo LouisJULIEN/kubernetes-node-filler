@@ -3,10 +3,11 @@ from typing import Optional, TypedDict, List
 
 from kubernetes import client as kubernetes_client
 
-from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE
+from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE, \
+    NO_NODE_ASSIGNED_LABEL
 from logger import node_filler_logger
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node, determine_supernumerary_nodes
-from type_spec import NodeFillerManifest, PodV1PodTemplate, RegisteredNodeFiller
+from type_spec import NodeFillerManifest, PodV1PodTemplate, RegisteredNodeFiller, NodeFillerStatus
 
 
 class CreatedResources(TypedDict):
@@ -60,7 +61,6 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
                 kubernetes_api_client.CoreV1Api().create_namespaced_pod(node_filler_namespace, pod_spec)
 
     return {'new_created_pods_number': new_created_pods_number}
-
 
 
 def empty_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller):

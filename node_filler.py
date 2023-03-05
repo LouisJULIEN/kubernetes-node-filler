@@ -66,9 +66,7 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
         created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
         refresh_node_filler_status(kubernetes_api_client, a_node_filler, True)
 
-        # TODO: check for deleted nodes (all pods are pending)
-
-        a_node_filler_status: NodeFillerStatus = a_node_filler['status']
+        a_node_filler_status = a_node_filler['status']
         minimum_number_of_pod_to_run = a_node_filler_status['minimumPodNumberWantedValue']
         currently_created_pod_number = a_node_filler_status['currentlyCreatedPodNumber']
 

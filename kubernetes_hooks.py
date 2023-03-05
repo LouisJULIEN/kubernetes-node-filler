@@ -43,11 +43,5 @@ def check_node_filler_manifest(manifest) -> NodeFillerManifest:
 
     return manifest
 
-
-def unregister_node_filter(node_filler_uid: str) -> bool:
-    uid_is_in_registered_node_filler = node_filler_uid in all_node_fillers.keys()
-
-    if uid_is_in_registered_node_filler:
-        del all_node_fillers[node_filler_uid]
-
-    return uid_is_in_registered_node_filler
+# TODO: check for deleted nodes
+# TODO: check for deleted nodeFiller
