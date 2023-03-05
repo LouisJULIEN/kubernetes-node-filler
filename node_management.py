@@ -1,5 +1,5 @@
 import uuid
-from typing import Optional, TypedDict, List
+from typing import Optional, TypedDict
 
 from kubernetes import client as kubernetes_client
 

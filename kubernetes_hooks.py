@@ -1,7 +1,7 @@
-from constants import LABEL_NAME_REPEL_FIRST_POD_OF_NODE
 from logger import node_filler_logger
 from node_filler import all_node_fillers
-from pod_number_computation import _resource_requested_by_pod, ComputeResource
+from pod_number_computation import _resource_requested_by_pod
+from constants import ComputeResource
 from type_spec import NodeFillerManifest
 
 
@@ -34,10 +34,9 @@ def check_node_filler_manifest(manifest) -> NodeFillerManifest:
 
     # TODO: create one podTemplate in k8s to check spec
 
-    total_cpu_request = _resource_requested_by_pod(manifest['spec']['podTemplate']['template']['spec'],
-                                                   ComputeResource.CPU)
-    total_memory_request = _resource_requested_by_pod(manifest['spec']['podTemplate']['template']['spec'],
-                                                      ComputeResource.MEMORY)
+    pod_spec = manifest['spec']['podTemplate']['template']['spec']
+    total_cpu_request = _resource_requested_by_pod(pod_spec, ComputeResource.CPU)
+    total_memory_request = _resource_requested_by_pod(pod_spec, ComputeResource.MEMORY)
 
     assert total_cpu_request != 0.0, '"spec.podTemplate" must have at least one non zero resources.requests.cpu'
     assert total_memory_request != 0.0, '"spec.podTemplate" must have at least one non zero resources.requests.memory'

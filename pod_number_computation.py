@@ -1,13 +1,8 @@
-import enum
 from math import floor
 
+from constants import ComputeResource
 from logger import node_filler_logger
 from type_spec import PodV1PodTemplate, ResourceReservedSpec
-
-
-class ComputeResource(enum.Enum):
-    CPU = 'cpu'
-    MEMORY = 'memory'
 
 
 def compute_number_of_pod_to_allocate_on_node(kubernetes_node,

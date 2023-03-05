@@ -37,7 +37,8 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
         a_node_filler_status = dict(a_node_filler_status, **metric_evaluation)
 
     a_node_filler['status'] = a_node_filler_status
-    # patch custom resource status in kubernetes
+
+    # TODO: patch custom resource status in kubernetes
 
 
 def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_client):
