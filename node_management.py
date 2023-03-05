@@ -3,25 +3,23 @@ from typing import Optional, TypedDict, List
 
 from kubernetes import client as kubernetes_client
 
-from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_OF_NEW_NODE
+from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE
 from logger import node_filler_logger
 from pod_number_computation import compute_number_of_pod_to_allocate_on_node
-from type_spec import NodeFillerManifest, PodV1PodTemplate
+from type_spec import NodeFillerManifest, PodV1PodTemplate, RegisteredNodeFiller
 
 
-class RegisteredResources(TypedDict):
-    created_pods_number: int  # number of created pod.
+class CreatedResources(TypedDict):
+    new_created_pods_number: int
 
 
 def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
-                                node_filler_manifest: NodeFillerManifest) -> RegisteredResources:
-    registered_resources = {
-        'created_pods_number': 0,
-    }
-    kubernetes_namespace = node_filler_manifest['namespace']
+                                node_filler_manifest: NodeFillerManifest) -> CreatedResources:
+    new_created_pods_number = 0
+    node_filler_namespace = node_filler_manifest['namespace']
 
     first_pods_of_node = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
-        kubernetes_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true")
+        node_filler_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true")
 
     first_pods_of_node_list = first_pods_of_node.items
     node_filler_logger.debug(f'Found {len(first_pods_of_node_list)} new first pod(s)')
@@ -34,7 +32,7 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
 
             kubernetes_api_client.CoreV1Api().patch_namespaced_pod(
                 a_first_pod.metadata.name,
-                kubernetes_namespace,
+                node_filler_namespace,
                 {
                     'metadata': {'labels': {LABEL_NAME_FIRST_OF_NEW_NODE: 'false'}},
                     'spec': {
@@ -58,32 +56,30 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
                 pod_spec = render_pod_spec(a_node_to_fill_name,
                                            node_filler_manifest['spec']['podTemplate'],
                                            node_filler_manifest['name'])
-                registered_resources['created_pods_number'] += 1
-                kubernetes_api_client.CoreV1Api().create_namespaced_pod(kubernetes_namespace, pod_spec)
+                new_created_pods_number += 1
+                kubernetes_api_client.CoreV1Api().create_namespaced_pod(node_filler_namespace, pod_spec)
 
-    return registered_resources
+    return {'new_created_pods_number': new_created_pods_number}
 
 
-def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client):
+def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller):
     node_filler_logger.warn('remove_supernumerary_nodes not implemented yet')
 
 
 def create_new_first_pods(kubernetes_api_client: kubernetes_client,
                           number_of_new_pods: int,
-                          node_filler_manifest: NodeFillerManifest) -> RegisteredResources:
+                          node_filler_manifest: NodeFillerManifest) -> CreatedResources:
     node_filler_logger.debug(f'Creating {number_of_new_pods} new first pod(s)')
 
-    kubernetes_namespace = node_filler_manifest['namespace']
-    registered_resources = {
-        'created_pods_number': 0,
-    }
+    new_created_pods_number = 0
+    node_filler_namespace = node_filler_manifest['namespace']
 
     for _ in range(number_of_new_pods):
         pod_spec = render_pod_spec(None, node_filler_manifest['spec']['podTemplate'], node_filler_manifest['name'])
-        kubernetes_api_client.CoreV1Api().create_namespaced_pod(kubernetes_namespace, pod_spec)
-        registered_resources['created_pods_number'] += 1
+        kubernetes_api_client.CoreV1Api().create_namespaced_pod(node_filler_namespace, pod_spec)
+        new_created_pods_number += 1
 
-    return registered_resources
+    return {'new_created_pods_number': new_created_pods_number}
 
 
 def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
@@ -95,28 +91,9 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
     if node_name is not None:
         pod_template_copy['spec']['nodeName'] = node_name
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'false'
-        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_OF_NEW_NODE] = 'false'
+        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_POD_OF_NODE] = 'false'
     else:
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'true'
-        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_OF_NEW_NODE] = 'true'
+        pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_POD_OF_NODE] = 'true'
 
-        # Yeah, that block of code could be better
-        if 'affinity' not in pod_template_copy.keys():
-            pod_template_copy['affinity'] = {}
-        if 'podAntiAffinity' not in pod_template_copy['affinity'].keys():
-            pod_template_copy['affinity']['podAntiAffinity'] = {}
-        if 'requiredDuringSchedulingIgnoredDuringExecution' \
-                not in pod_template_copy['affinity']['podAntiAffinity'].keys():
-            pod_template_copy['affinity']['podAntiAffinity']['requiredDuringSchedulingIgnoredDuringExecution'] = {}
-
-        pod_template_copy['affinity']['podAntiAffinity']['requiredDuringSchedulingIgnoredDuringExecution'] = [{
-            'podAffinityTerm': {
-                'labelSelector': {
-                    'matchExpressions': [{
-                        'key': LABEL_NAME_REPEL_FIRST_OF_NEW_NODE,
-                        'operator': 'In',
-                        'values': ['true']
-                    }]
-                }}
-        }]
     return pod_template_copy

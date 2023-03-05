@@ -22,7 +22,7 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
     pods_managed_by_node_filler = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
         node_filler_namespace, label_selector=f"{ANNOTATION_NAME_MANAGED_BY}={node_filler_name}").items
 
-    a_node_filler_status['currently_running_pod_number'] = len(pods_managed_by_node_filler)
+    a_node_filler_status['currently_created_pod_number'] = len(pods_managed_by_node_filler)
     a_node_filler_status['first_pods_of_node_number'] = len(kubernetes_api_client.CoreV1Api().list_namespaced_pod(
         node_filler_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true").items)
 
@@ -51,22 +51,21 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
         a_node_filler_status: NodeFillerStatus = a_node_filler['status']
 
         minimum_number_of_pod_to_run = a_node_filler_status['minimum_pod_number_wanted_value']
-        currently_running_pod_number = a_node_filler_status['currently_running_pod_number']
+        currently_created_pod_number = a_node_filler_status['currently_created_pod_number']
 
         if minimum_number_of_pod_to_run is not None:
             # metric has been correctly evaluated
+            if currently_created_pod_number is None or currently_created_pod_number < minimum_number_of_pod_to_run:
+                created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
 
-            if currently_running_pod_number is None or currently_running_pod_number < minimum_number_of_pod_to_run:
-
-                registered_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
-
-                if registered_resources['created_pods_number'] == 0 and \
+                if created_resources['new_created_pods_number'] == 0 and \
                         a_node_filler_status['first_pods_of_node_number'] == 0:
                     create_new_first_pods(kubernetes_api_client, 1, a_node_filler_manifest)
 
-            elif currently_running_pod_number >= minimum_number_of_pod_to_run:
-                remove_supernumerary_nodes(kubernetes_api_client)
+                refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
 
-            refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
+            elif currently_created_pod_number >= minimum_number_of_pod_to_run:
+                remove_supernumerary_nodes(kubernetes_api_client, a_node_filler)
+                refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
 
         node_filler_logger.debug(a_node_filler_status)

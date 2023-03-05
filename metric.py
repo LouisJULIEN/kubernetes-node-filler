@@ -15,8 +15,8 @@ class MetricEvaluation(TypedDict):
 def get_node_filler_metric_value(a_node_filler: RegisteredNodeFiller,
                                  kubernetes_api_client: kubernetes_client) -> MetricEvaluation:
     metric_name = a_node_filler['manifest']['spec']['metric']['name']
-    metric_resource_type = a_node_filler['manifest']['spec']['metric']['resource_api_version']
-    metric_type_plural = a_node_filler['manifest']['spec']['metric']['metric_type_plural']
+    metric_resource_type = a_node_filler['manifest']['spec']['metric']['resourceApiVersion']
+    metric_type_plural = a_node_filler['manifest']['spec']['metric']['metricTypePlural']
     metric_namespace = a_node_filler['manifest']['spec']['metric']['namespace'] or a_node_filler['manifest'][
         'namespace']
 
