@@ -25,12 +25,20 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
     a_node_filler_status['currentlyCreatedPodNumber'] = len(pods_managed_by_node_filler)
     a_node_filler_status['firstPodsOfNodeNumber'] = len(kubernetes_api_client.CoreV1Api().list_namespaced_pod(
         node_filler_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true").items)
+    a_node_filler_status['managedNodes'] = _get_managed_nodes_status(pods_managed_by_node_filler)
 
-    node_managed_by_node_filler = {p.spec.node_name for p in pods_managed_by_node_filler}
-    # node_managed_by_node_filler is a set to remove duplicates
-    if None in node_managed_by_node_filler:
-        node_managed_by_node_filler.remove(None)
+    if refresh_metric:
+        metric_evaluation = get_node_filler_metric_value(a_node_filler, kubernetes_api_client)
+        a_node_filler_status = dict(a_node_filler_status, **metric_evaluation)
 
+    a_node_filler['status'] = a_node_filler_status
+
+    node_filler_logger.debug(a_node_filler['status'])
+
+    # TODO: patch custom resource status in kubernetes
+
+
+def _get_managed_nodes_status(pods_managed_by_node_filler):
     number_pod_per_node = {}
     for a_pod in pods_managed_by_node_filler:
         pod_node_name = a_pod.spec.node_name
@@ -45,21 +53,9 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
             number_pod_per_node[pod_node_name][pod_phase] = 1
         else:
             number_pod_per_node[pod_node_name][pod_phase] += 1
-
     if None in number_pod_per_node.keys():
         number_pod_per_node['_no_node_assigned'] = number_pod_per_node.pop(None)
-
-    a_node_filler_status['managedNodes'] = number_pod_per_node
-
-    if refresh_metric:
-        metric_evaluation = get_node_filler_metric_value(a_node_filler, kubernetes_api_client)
-        a_node_filler_status = dict(a_node_filler_status, **metric_evaluation)
-
-    a_node_filler['status'] = a_node_filler_status
-
-    node_filler_logger.debug(a_node_filler['status'])
-
-    # TODO: patch custom resource status in kubernetes
+    return number_pod_per_node
 
 
 def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_client):
