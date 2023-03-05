@@ -44,13 +44,13 @@ class NodeFillerManifest(TypedDict):
 
 
 class NodeFillerStatus(TypedDict):
-    metric_value: Optional[float]
-    minimum_pod_number_wanted_value: Optional[int]
-    metric_last_evaluated_at: Optional[str]
+    metricValue: Optional[float]
+    minimumPodNumberWantedValue: Optional[int]
+    metricLastEvaluatedAt: Optional[str]
 
-    currently_created_pod_number: int
-    first_pods_of_node_number: int
-    managed_nodes: List[str]
+    currentlyCreatedPodNumber: int
+    firstPodsOfNodeNumber: int
+    managedNodes: List[str]
 
 
 class RegisteredNodeFiller(TypedDict):

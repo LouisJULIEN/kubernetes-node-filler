@@ -15,13 +15,13 @@ def register_new_node_filler(raw_manifest: NodeFillerManifest):
     all_node_fillers[node_filler_uid] = {
         'manifest': manifest,
         'status': {
-            'metric_value': None,
-            'minimum_pod_number_wanted_value': None,
-            'metric_last_evaluated_at': None,
+            'metricValue': None,
+            'minimumPodNumberWantedValue': None,
+            'metricLastEvaluatedAt': None,
 
-            'currently_created_pod_number': 0,
-            'first_pods_of_node_number': 0,
-            'managed_nodes': [],
+            'currentlyCreatedPodNumber': 0,
+            'firstPodsOfNodeNumber': 0,
+            'managedNodes': [],
         }
     }
 

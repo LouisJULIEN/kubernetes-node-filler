@@ -22,15 +22,15 @@ def refresh_node_filler_status(kubernetes_api_client: kubernetes_client,
     pods_managed_by_node_filler = kubernetes_api_client.CoreV1Api().list_namespaced_pod(
         node_filler_namespace, label_selector=f"{ANNOTATION_NAME_MANAGED_BY}={node_filler_name}").items
 
-    a_node_filler_status['currently_created_pod_number'] = len(pods_managed_by_node_filler)
-    a_node_filler_status['first_pods_of_node_number'] = len(kubernetes_api_client.CoreV1Api().list_namespaced_pod(
+    a_node_filler_status['currentlyCreatedPodNumber'] = len(pods_managed_by_node_filler)
+    a_node_filler_status['firstPodsOfNodeNumber'] = len(kubernetes_api_client.CoreV1Api().list_namespaced_pod(
         node_filler_namespace, label_selector=f"{LABEL_NAME_FIRST_OF_NEW_NODE}=true").items)
 
     node_managed_by_node_filler = {p.spec.node_name for p in pods_managed_by_node_filler}
     # node_managed_by_node_filler is a set to remove duplicates
     if None in node_managed_by_node_filler:
         node_managed_by_node_filler.remove(None)
-    a_node_filler_status['managed_nodes'] = list(node_managed_by_node_filler)
+    a_node_filler_status['managedNodes'] = list(node_managed_by_node_filler)
 
     if refresh_metric:
         metric_evaluation = get_node_filler_metric_value(a_node_filler, kubernetes_api_client)
@@ -50,8 +50,8 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
         a_node_filler_manifest = a_node_filler['manifest']
         a_node_filler_status: NodeFillerStatus = a_node_filler['status']
 
-        minimum_number_of_pod_to_run = a_node_filler_status['minimum_pod_number_wanted_value']
-        currently_created_pod_number = a_node_filler_status['currently_created_pod_number']
+        minimum_number_of_pod_to_run = a_node_filler_status['minimumPodNumberWantedValue']
+        currently_created_pod_number = a_node_filler_status['currentlyCreatedPodNumber']
 
         if minimum_number_of_pod_to_run is not None:
             # metric has been correctly evaluated
@@ -59,7 +59,7 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
                 created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
 
                 if created_resources['new_created_pods_number'] == 0 and \
-                        a_node_filler_status['first_pods_of_node_number'] == 0:
+                        a_node_filler_status['firstPodsOfNodeNumber'] == 0:
                     create_new_first_pods(kubernetes_api_client, 1, a_node_filler_manifest)
 
                 refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)

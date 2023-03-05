@@ -7,9 +7,9 @@ from kubernetes import client as kubernetes_client
 
 
 class MetricEvaluation(TypedDict):
-    metric_value: Optional[float]
-    minimum_pod_number_wanted_value: Optional[int]
-    metric_last_evaluated_at: str
+    metricValue: Optional[float]
+    minimumPodNumberWantedValue: Optional[int]
+    metricLastEvaluatedAt: str
 
 
 def get_node_filler_metric_value(a_node_filler: RegisteredNodeFiller,
@@ -36,9 +36,9 @@ def get_node_filler_metric_value(a_node_filler: RegisteredNodeFiller,
         minimum_pod_number_wanted_value = round(metric_value * metric_multiplying_factor)
 
     return {
-        'metric_value': metric_value,
-        'minimum_pod_number_wanted_value': minimum_pod_number_wanted_value,
-        'metric_last_evaluated_at': datetime.now().isoformat()
+        'metricValue': metric_value,
+        'minimumPodNumberWantedValue': minimum_pod_number_wanted_value,
+        'metricLastEvaluatedAt': datetime.now().isoformat()
     }
 
 
