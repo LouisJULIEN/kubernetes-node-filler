@@ -96,4 +96,13 @@ def render_pod_spec(node_name: Optional[str], pod_template: PodV1PodTemplate,
         pod_template_copy['metadata']['labels'][LABEL_NAME_FIRST_OF_NEW_NODE] = 'true'
         pod_template_copy['metadata']['labels'][LABEL_NAME_REPEL_FIRST_POD_OF_NODE] = 'true'
 
-    return pod_template_copy
+        pod_template_copy['affinity'] = {'podAntiAffinity': {'requiredDuringSchedulingIgnoredDuringExecution': {
+            'labelSelector': {
+                'matchExpressions': [{
+                    'key': LABEL_NAME_REPEL_FIRST_POD_OF_NODE,
+                    'operator': 'In',
+                    'values': ['true']
+                }]
+            }
+        }}}
+        return pod_template_copy

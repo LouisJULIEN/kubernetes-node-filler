@@ -25,7 +25,7 @@ class MetricSpec(TypedDict):
     name: str
     namespace: Optional[str]
     resourceApiVersion: str
-    metricTypePlural: str # lowercase
+    metricTypePlural: str  # is lowercased later
     # multiplyingFactor defaults to 1. Result of metric_value * multiplyingFactor is rounded to closest
     multiplyingFactor: Optional[float]
 

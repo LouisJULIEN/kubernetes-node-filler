@@ -31,18 +31,6 @@ def check_node_filler_manifest(manifest) -> NodeFillerManifest:
 
     assert 'affinity' not in manifest['spec']['podTemplate']['template']['spec'].keys(), \
         "Can't have 'affinity' in spec.podTemplate.template.spec"
-    manifest['spec']['podTemplate']['template']['spec']['affinity'] = {
-        'podAntiAffinity': {'requiredDuringSchedulingIgnoredDuringExecution': [{
-            'podAffinityTerm': {
-                'labelSelector': {
-                    'matchExpressions': [{
-                        'key': LABEL_NAME_REPEL_FIRST_POD_OF_NODE,
-                        'operator': 'In',
-                        'values': ['true']
-                    }]
-                }}
-        }]}
-    }
 
     # TODO: create one podTemplate in k8s to check spec
 
