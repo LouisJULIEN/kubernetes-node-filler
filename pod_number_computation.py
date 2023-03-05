@@ -1,8 +1,9 @@
 from math import floor
+from typing import List
 
 from constants import ComputeResource
 from logger import node_filler_logger
-from type_spec import PodV1PodTemplate, ResourceReservedSpec
+from type_spec import PodV1PodTemplate, ResourceReservedSpec, NodeFillerStatus
 
 
 def compute_number_of_pod_to_allocate_on_node(kubernetes_node,
@@ -73,3 +74,45 @@ def _convert_resource_to_float(resource_requested: str) -> float:
         raise f'Unknown last character "${last_character}" for spec ${resource_requested}'
     else:
         return float(resource_requested)
+
+
+def determine_supernumerary_nodes(node_filler_status: NodeFillerStatus) -> List[str]:
+    """
+    implementation is O(2^number_of_nodes) complex
+    """
+    managed_nodes = node_filler_status['managedNodes']
+    minimum_number_of_pods = node_filler_status['minimumPodNumberWantedValue']
+    total_pod_number = node_filler_status['currentlyCreatedPodNumber']
+
+    def score_to_maximize(nodes_to_remove: List[str]) -> int:
+        pod_number_after_nodes_removal = total_pod_number
+        for a_node_to_remove in nodes_to_remove:
+            pod_number_after_nodes_removal -= managed_nodes[a_node_to_remove]['total']
+
+        if pod_number_after_nodes_removal < minimum_number_of_pods:
+            return - 1_000_000_000
+        elif pod_number_after_nodes_removal > minimum_number_of_pods:
+            return minimum_number_of_pods - pod_number_after_nodes_removal
+        else:
+            # pod_number_after_nodes_removal == minimum_number_of_pods
+            return len(nodes_to_remove)  # we want to maximize the number of nodes deleted
+
+    node_names = sorted(list(managed_nodes.keys()))
+    total_number_nodes = len(node_names)
+
+    def rec_compute_best_score_by_node_removed(current_index, currently_removed_nodes: List[str]):
+        if current_index >= total_number_nodes:
+            return score_to_maximize(currently_removed_nodes), currently_removed_nodes
+
+        score_without_current, removed_nodes_without_current = rec_compute_best_score_by_node_removed(
+            current_index + 1, currently_removed_nodes + [node_names[current_index]])
+        score_with_current, removed_nodes_with_current = rec_compute_best_score_by_node_removed(
+            current_index + 1, currently_removed_nodes)
+
+        if score_with_current >= score_without_current:
+            return score_with_current, removed_nodes_with_current
+        else:
+            return score_without_current, removed_nodes_without_current
+
+    _, best_nodes_to_remove = rec_compute_best_score_by_node_removed(0, [])
+    return best_nodes_to_remove

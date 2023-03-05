@@ -1,9 +1,9 @@
 from kubernetes import client as kubernetes_client
 
-from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY
+from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, NO_NODE_ASSIGNED_LABEL
 from logger import node_filler_logger
 from metric import get_node_filler_metric_value
-from node_management import create_new_first_pods, remove_supernumerary_nodes, find_and_fill_created_nodes
+from node_management import create_new_first_pods, empty_supernumerary_nodes, find_and_fill_created_nodes
 from type_spec import AllRegisteredNodeFiller, NodeFillerStatus, RegisteredNodeFiller
 
 all_node_fillers: AllRegisteredNodeFiller = {}
@@ -54,7 +54,7 @@ def _get_managed_nodes_status(pods_managed_by_node_filler):
         else:
             number_pod_per_node[pod_node_name][pod_phase] += 1
     if None in number_pod_per_node.keys():
-        number_pod_per_node['_no_node_assigned'] = number_pod_per_node.pop(None)
+        number_pod_per_node[NO_NODE_ASSIGNED_LABEL] = number_pod_per_node.pop(None)
     return number_pod_per_node
 
 
@@ -65,6 +65,8 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
 
         created_resources = find_and_fill_created_nodes(kubernetes_api_client, a_node_filler['manifest'])
         refresh_node_filler_status(kubernetes_api_client, a_node_filler, True)
+
+        # TODO: check for deleted nodes (all pods are pending)
 
         a_node_filler_status: NodeFillerStatus = a_node_filler['status']
         minimum_number_of_pod_to_run = a_node_filler_status['minimumPodNumberWantedValue']
@@ -79,7 +81,7 @@ def adjust_pod_number_for_all_node_fillers(kubernetes_api_client: kubernetes_cli
                 refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
 
             elif currently_created_pod_number > minimum_number_of_pod_to_run:
-                remove_supernumerary_nodes(kubernetes_api_client, a_node_filler)
+                empty_supernumerary_nodes(kubernetes_api_client, a_node_filler)
                 refresh_node_filler_status(kubernetes_api_client, a_node_filler, False)
             else:
                 node_filler_logger.debug("Pod number exactly at minimum wanted")

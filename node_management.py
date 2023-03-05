@@ -1,11 +1,11 @@
 import uuid
-from typing import Optional, TypedDict
+from typing import Optional, TypedDict, List
 
 from kubernetes import client as kubernetes_client
 
 from constants import LABEL_NAME_FIRST_OF_NEW_NODE, ANNOTATION_NAME_MANAGED_BY, LABEL_NAME_REPEL_FIRST_POD_OF_NODE
 from logger import node_filler_logger
-from pod_number_computation import compute_number_of_pod_to_allocate_on_node
+from pod_number_computation import compute_number_of_pod_to_allocate_on_node, determine_supernumerary_nodes
 from type_spec import NodeFillerManifest, PodV1PodTemplate, RegisteredNodeFiller
 
 
@@ -62,8 +62,11 @@ def find_and_fill_created_nodes(kubernetes_api_client: kubernetes_client,
     return {'new_created_pods_number': new_created_pods_number}
 
 
-def remove_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler_manifest: RegisteredNodeFiller):
-    node_filler_logger.warn('remove_supernumerary_nodes not implemented yet')
+
+def empty_supernumerary_nodes(kubernetes_api_client: kubernetes_client, node_filler: RegisteredNodeFiller):
+    nodes_to_empty = determine_supernumerary_nodes(node_filler['status'])
+    print(nodes_to_empty)
+    node_filler_logger.warn('empty_supernumerary_nodes not implemented yet')
 
 
 def create_new_first_pods(kubernetes_api_client: kubernetes_client,

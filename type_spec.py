@@ -54,7 +54,7 @@ class NodeFillerStatus(TypedDict):
 
 class RegisteredNodeFiller(TypedDict):
     manifest: NodeFillerManifest
-    status: Optional[NodeFillerStatus]
+    status: NodeFillerStatus
 
 
 AllRegisteredNodeFiller = Dict[str, RegisteredNodeFiller]

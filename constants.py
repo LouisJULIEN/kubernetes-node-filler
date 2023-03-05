@@ -7,6 +7,8 @@ LABEL_NAME_FIRST_OF_NEW_NODE = 'node-filler-first-of-node'
 # Makes sure 2 first pod of node are not deployed on the same node. Immutable.
 LABEL_NAME_REPEL_FIRST_POD_OF_NODE = 'node-filler-first-pod-of-node-repel'
 
+NO_NODE_ASSIGNED_LABEL = '_no_node_assigned'
+
 
 class ComputeResource(enum.Enum):
     CPU = 'cpu'
